@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Carrom Board Game</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Crimson+Pro:wght@300;400;600&display=swap');
+
+  :root {
+    --wood-dark: #5C3A1E;
+    --wood-mid: #7B4F2E;
+    --wood-light: #A0622A;
+    --board-bg: #D4A855;
+    --board-inner: #C4903D;
+    --black-piece: #1A1A1A;
+    --white-piece: #F5F0E8;
+    --red-piece: #C0392B;
+    --striker: #E8D5A3;
+    --striker-line: #8B6914;
+    --pocket-dark: #111;
+    --net-color: rgba(0,0,0,0.6);
+    --gold: #F0C040;
+    --cream: #FDF6E3;
+    --shadow: rgba(0,0,0,0.5);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+
+  body {
+    background: radial-gradient(ellipse at center, #2C1810 0%, #0D0805 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; overflow: hidden; font-family: 'Crimson Pro', serif;
+    user-select: none;
+  }
+
+  /* MENU */
+  #menu {
+    display: flex; flex-direction: column; align-items: center; gap: 28px;
+    padding: 40px 30px; text-align: center;
+  }
+  #menu h1 {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(2rem, 6vw, 3.8rem);
+    color: var(--gold);
+    text-shadow: 0 0 40px rgba(240,192,64,0.6), 0 4px 12px rgba(0,0,0,0.8);
+    letter-spacing: 4px; line-height: 1.2;
+  }
+  #menu .subtitle {
+    color: #C8A060; font-size: clamp(0.85rem, 2.5vw, 1.1rem);
+    letter-spacing: 6px; text-transform: uppercase; opacity: 0.8;
+  }
+  .ornament {
+    width: 200px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .mode-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; max-width: 440px;
+  }
+  .mode-btn {
+    background: linear-gradient(145deg, #4A2E12, #2A1608);
+    border: 2px solid var(--wood-light); color: var(--gold);
+    font-family: 'Cinzel Decorative', cursive; font-size: clamp(0.75rem, 2vw, 1rem);
+    padding: 18px 14px; border-radius: 12px; cursor: pointer;
+    transition: all 0.25s; letter-spacing: 1px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .mode-btn:hover, .mode-btn.active {
+    background: linear-gradient(145deg, #7B4F2E, #4A2E12);
+    border-color: var(--gold);
+    box-shadow: 0 0 24px rgba(240,192,64,0.35), 0 4px 16px rgba(0,0,0,0.5);
+    transform: translateY(-2px);
+  }
+  .mode-btn .icon { font-size: 1.8em; display: block; margin-bottom: 6px; }
+  .mode-btn .label { font-size: 0.75em; opacity: 0.75; display: block; margin-top: 4px; }
+  .start-btn {
+    background: linear-gradient(145deg, #B8860B, #7B5A00);
+    border: 2px solid var(--gold); color: #1A0A00;
+    font-family: 'Cinzel Decorative', cursive; font-size: clamp(1rem, 3vw, 1.3rem);
+    padding: 16px 48px; border-radius: 50px; cursor: pointer;
+    letter-spacing: 2px; font-weight: 900;
+    box-shadow: 0 6px 24px rgba(240,192,64,0.4), 0 2px 8px rgba(0,0,0,0.6);
+    transition: all 0.25s;
+  }
+  .start-btn:hover {
+    transform: translateY(-3px); background: linear-gradient(145deg, #DAA520, #B8860B);
+    box-shadow: 0 10px 32px rgba(240,192,64,0.6), 0 4px 12px rgba(0,0,0,0.6);
+  }
+
+  /* GAME WRAPPER */
+  #gameWrapper { display: none; flex-direction: column; align-items: center; width: 100%; height: 100vh; }
+
+  /* HUD */
+  #hud {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px; background: linear-gradient(180deg, #1A0A00, #2A1208);
+    border-bottom: 2px solid #5C3A1E; flex-shrink: 0; flex-wrap: wrap; gap: 6px;
+  }
+  .player-score {
+    display: flex; flex-direction: column; align-items: center;
+    background: linear-gradient(145deg, #2A1608, #1A0A00);
+    border: 1px solid #5C3A1E; border-radius: 10px;
+    padding: 6px 14px; min-width: 70px;
+    transition: all 0.3s;
+  }
+  .player-score.active-turn {
+    border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(240,192,64,0.4);
+  }
+  .player-score .pname {
+    font-size: clamp(0.6rem, 2vw, 0.75rem); color: #C8A060;
+    text-transform: uppercase; letter-spacing: 2px;
+  }
+  .player-score .ppts {
+    font-family: 'Cinzel Decorative', cursive; font-size: clamp(1.2rem, 4vw, 1.8rem);
+    color: var(--gold); line-height: 1;
+  }
+  .player-score .pcolor { width: 10px; height: 10px; border-radius: 50%; margin-bottom: 2px; }
+  #turnInfo {
+    font-family: 'Cinzel Decorative', cursive; font-size: clamp(0.6rem, 2vw, 0.85rem);
+    color: var(--gold); text-align: center; line-height: 1.4;
+  }
+  #menuBtn {
+    background: transparent; border: 1px solid #5C3A1E;
+    color: #C8A060; font-size: 0.8rem; padding: 5px 10px;
+    border-radius: 6px; cursor: pointer; font-family: 'Crimson Pro', serif;
+    transition: all 0.2s;
+  }
+  #menuBtn:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* BOARD AREA */
+  #boardArea {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 8px; min-height: 0; width: 100%;
+  }
+  canvas {
+    border-radius: 8px;
+    box-shadow: 0 0 0 6px #3A2010, 0 0 0 12px #5C3A1E, 0 20px 60px rgba(0,0,0,0.8);
+    max-width: 100%; max-height: 100%; display: block;
+    cursor: crosshair;
+  }
+
+  /* POWER BAR */
+  #controlArea {
+    flex-shrink: 0; width: 100%; padding: 8px 14px 12px;
+    background: linear-gradient(0deg, #0D0805, #1A0A00);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  #powerRow {
+    display: flex; align-items: center; gap: 10px; width: 100%; max-width: 500px;
+  }
+  #powerLabel { color: #C8A060; font-size: 0.75rem; letter-spacing: 2px; white-space: nowrap; }
+  #powerSlider {
+    flex: 1; -webkit-appearance: none; appearance: none;
+    height: 8px; border-radius: 4px; outline: none;
+    background: linear-gradient(90deg, #5C3A1E, #C8A060);
+    cursor: pointer;
+  }
+  #powerSlider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--gold); border: 2px solid #1A0A00; cursor: pointer;
+    box-shadow: 0 0 8px rgba(240,192,64,0.5);
+  }
+  #powerVal { color: var(--gold); font-family: 'Cinzel Decorative', cursive; font-size: 0.9rem; min-width: 36px; text-align: right; }
+  #shootBtn {
+    background: linear-gradient(145deg, #B8860B, #7B5A00);
+    border: 2px solid var(--gold); color: #1A0A00;
+    font-family: 'Cinzel Decorative', cursive; font-size: 0.85rem;
+    padding: 10px 28px; border-radius: 50px; cursor: pointer; letter-spacing: 1px;
+    box-shadow: 0 4px 16px rgba(240,192,64,0.3); transition: all 0.2s;
+  }
+  #shootBtn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(240,192,64,0.5); }
+  #shootBtn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* OVERLAY */
+  #overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    align-items: center; justify-content: center; z-index: 100;
+  }
+  #overlay.show { display: flex; }
+  #overlayBox {
+    background: linear-gradient(145deg, #2A1608, #1A0A00);
+    border: 2px solid var(--gold); border-radius: 20px;
+    padding: 40px 48px; text-align: center;
+    box-shadow: 0 0 60px rgba(240,192,64,0.3);
+  }
+  #overlayTitle {
+    font-family: 'Cinzel Decorative', cursive; font-size: clamp(1.5rem, 5vw, 2.5rem);
+    color: var(--gold); margin-bottom: 12px;
+  }
+  #overlayMsg { color: #C8A060; font-size: 1.1rem; margin-bottom: 24px; }
+  .ov-btn {
+    background: linear-gradient(145deg, #B8860B, #7B5A00);
+    border: 2px solid var(--gold); color: #1A0A00;
+    font-family: 'Cinzel Decorative', cursive; font-size: 1rem;
+    padding: 12px 32px; border-radius: 50px; cursor: pointer; margin: 6px;
+    transition: all 0.2s;
+  }
+  .ov-btn:hover { transform: translateY(-2px); background: linear-gradient(145deg, #DAA520, #B8860B); }
+
+  @media (max-width: 500px) {
+    #powerSlider { height: 6px; }
+    #controlArea { padding: 6px 10px 10px; }
+    #hud { padding: 6px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- MENU -->
+<div id="menu">
+  <div class="ornament"></div>
+  <h1>CARROM</h1>
+  <div class="subtitle">Board Game</div>
+  <div class="ornament"></div>
+
+  <div class="mode-grid">
+    <button class="mode-btn active" onclick="selectMode('2p-vs')" id="btn-2p-vs">
+      <span class="icon">⚔️</span>2 Player<span class="label">vs Mode</span>
+    </button>
+    <button class="mode-btn" onclick="selectMode('2p-coop')" id="btn-2p-coop">
+      <span class="icon">🤝</span>2 Player<span class="label">Co-op (same side)</span>
+    </button>
+    <button class="mode-btn" onclick="selectMode('4p')" id="btn-4p">
+      <span class="icon">🏆</span>4 Player<span class="label">Team Battle</span>
+    </button>
+    <button class="mode-btn" onclick="selectMode('4p-free')" id="btn-4p-free">
+      <span class="icon">🎯</span>4 Player<span class="label">Free For All</span>
+    </button>
+  </div>
+
+  <button class="start-btn" onclick="startGame()">PLAY NOW</button>
+  <div style="color:#806040;font-size:0.8rem;margin-top:-10px">Click board to aim · Adjust power · Shoot!</div>
+</div>
+
+<!-- GAME -->
+<div id="gameWrapper">
+  <div id="hud">
+    <div id="scoresLeft" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    <div id="turnInfo">Player 1's Turn</div>
+    <div id="scoresRight" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    <button id="menuBtn" onclick="goMenu()">Menu</button>
+  </div>
+  <div id="boardArea">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+  <div id="controlArea">
+    <div id="powerRow">
+      <span id="powerLabel">POWER</span>
+      <input type="range" id="powerSlider" min="1" max="100" value="50">
+      <span id="powerVal">50</span>
+    </div>
+    <button id="shootBtn" onclick="shoot()">🎯 STRIKE!</button>
+  </div>
+</div>
+
+<!-- OVERLAY -->
+<div id="overlay">
+  <div id="overlayBox">
+    <div id="overlayTitle">Well Played!</div>
+    <div id="overlayMsg">Game Over</div>
+    <button class="ov-btn" onclick="startGame()">Play Again</button>
+    <button class="ov-btn" onclick="goMenu()">Menu</button>
+  </div>
+</div>
+
+<script>
+// ===================== GAME ENGINE =====================
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Physics constants
+const FRICTION = 0.982;
+const RESTITUTION = 0.82;
+const MIN_SPEED = 0.18;
+
+// Board layout (relative, scaled at render)
+const BS = 600; // board size in logical px
+const BORDER = 48;
+const PLAY = BS - BORDER * 2; // playing area size
+const POCKET_R = 22;
+const PIECE_R = 14;
+const STRIKER_R = 18;
+
+// Player config
+const PLAYER_COLORS = [
+  { name: 'Player 1', hud: '#3498DB', dir: 'south', piece: 'black' },
+  { name: 'Player 2', hud: '#E74C3C', dir: 'north', piece: 'white' },
+  { name: 'Player 3', hud: '#2ECC71', dir: 'west', piece: 'black' },
+  { name: 'Player 4', hud: '#F39C12', dir: 'east', piece: 'white' },
+];
+
+let gameMode = '2p-vs';
+let numPlayers = 2;
+let pieces = [];
+let striker = null;
+let players = [];
+let currentPlayer = 0;
+let shooting = false;
+let animFrame = null;
+let aimAngle = 0; // radians
+let power = 50;
+let strikerX = BS / 2; // along baseline
+let draggingStriker = false;
+let pocketedThisTurn = [];
+let queenPocketed = false;
+let queenCovered = false; // needs a coin to cover
+let turnState = 'aim'; // aim | shot | penalty
+let scale = 1;
+let offsetX = 0, offsetY = 0;
+let touchStartX = 0, touchStartY = 0;
+
+function selectMode(mode) {
+  gameMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + mode).classList.add('active');
+}
+
+function startGame() {
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('gameWrapper').style.display = 'flex';
+  document.getElementById('overlay').classList.remove('show');
+  initGame();
+}
+
+function goMenu() {
+  cancelAnimationFrame(animFrame);
+  document.getElementById('gameWrapper').style.display = 'none';
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('menu').style.display = 'flex';
+}
+
+function initGame() {
+  numPlayers = (gameMode.startsWith('4')) ? 4 : 2;
+  players = [];
+  for (let i = 0; i < numPlayers; i++) {
+    players.push({
+      ...PLAYER_COLORS[i],
+      score: 0,
+      pocketed: [],
+    });
+  }
+  currentPlayer = 0;
+  shooting = false;
+  queenPocketed = false;
+  queenCovered = false;
+  pocketedThisTurn = [];
+  turnState = 'aim';
+
+  setupPieces();
+  resizeCanvas();
+  setupHUD();
+  updateHUD();
+  cancelAnimationFrame(animFrame);
+  loop();
+}
+
+function setupPieces() {
+  pieces = [];
+  // Center queen
+  pieces.push({ x: BS/2, y: BS/2, r: PIECE_R, color: 'queen', vx: 0, vy: 0, active: true });
+
+  // Arrange 9 black + 9 white in rings
+  const arrangements = [
+    // inner ring (6 pieces alternating)
+    ...ring(BS/2, BS/2, 38, 6, 0),
+    // outer ring (12 pieces)
+    ...ring(BS/2, BS/2, 76, 12, Math.PI/12),
+  ];
+
+  let colors = [];
+  for (let i = 0; i < 9; i++) colors.push('black');
+  for (let i = 0; i < 9; i++) colors.push('white');
+  // shuffle
+  colors.sort(() => Math.random() - 0.5);
+
+  arrangements.forEach((pos, i) => {
+    if (i < colors.length) {
+      pieces.push({ x: pos.x, y: pos.y, r: PIECE_R, color: colors[i], vx: 0, vy: 0, active: true });
+    }
+  });
+
+  resetStriker();
+}
+
+function ring(cx, cy, radius, count, startAngle) {
+  const pts = [];
+  for (let i = 0; i < count; i++) {
+    const a = startAngle + (Math.PI * 2 * i / count);
+    pts.push({ x: cx + Math.cos(a) * radius, y: cy + Math.sin(a) * radius });
+  }
+  return pts;
+}
+
+function getStrikerBaseline() {
+  const dir = players[currentPlayer].dir;
+  const margin = BORDER + 60;
+  const cx = BS / 2;
+  const halfLine = 80;
+  if (dir === 'south') return { x: strikerX, y: BS - margin, axis: 'x', min: cx - halfLine, max: cx + halfLine };
+  if (dir === 'north') return { x: strikerX, y: margin, axis: 'x', min: cx - halfLine, max: cx + halfLine };
+  if (dir === 'west')  return { x: margin, y: strikerX, axis: 'y', min: cx - halfLine, max: cx + halfLine };
+  if (dir === 'east')  return { x: BS - margin, y: strikerX, axis: 'y', min: cx - halfLine, max: cx + halfLine };
+}
+
+function resetStriker() {
+  strikerX = BS / 2;
+  const bl = getStrikerBaseline();
+  striker = { x: bl.x, y: bl.y, r: STRIKER_R, color: 'striker', vx: 0, vy: 0, active: true };
+  aimAngle = defaultAimAngle();
+}
+
+function defaultAimAngle() {
+  const dir = players[currentPlayer].dir;
+  if (dir === 'south') return -Math.PI / 2;
+  if (dir === 'north') return Math.PI / 2;
+  if (dir === 'west')  return 0;
+  if (dir === 'east')  return Math.PI;
+}
+
+// ---- CANVAS SIZE ----
+function resizeCanvas() {
+  const area = document.getElementById('boardArea');
+  const w = area.clientWidth - 16;
+  const h = area.clientHeight - 16;
+  const size = Math.min(w, h, 660);
+  canvas.width = size; canvas.height = size;
+  scale = size / BS;
+}
+
+window.addEventListener('resize', () => { resizeCanvas(); });
+
+// ---- HUD ----
+function setupHUD() {
+  const sl = document.getElementById('scoresLeft');
+  const sr = document.getElementById('scoresRight');
+  sl.innerHTML = ''; sr.innerHTML = '';
+
+  const half = Math.ceil(numPlayers / 2);
+  players.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'player-score';
+    div.id = 'pscore-' + i;
+    div.innerHTML = `<div class="pcolor" style="background:${p.hud}"></div>
+      <div class="pname">${p.name}</div>
+      <div class="ppts" id="ppts-${i}">0</div>`;
+    (i < half ? sl : sr).appendChild(div);
+  });
+}
+
+function updateHUD() {
+  players.forEach((p, i) => {
+    const el = document.getElementById('ppts-' + i);
+    if (el) el.textContent = p.score;
+    const s = document.getElementById('pscore-' + i);
+    if (s) s.classList.toggle('active-turn', i === currentPlayer);
+  });
+  const p = players[currentPlayer];
+  let msg = p.name + "'s Turn";
+  if (queenPocketed && !queenCovered) msg += ' (Cover Queen!)';
+  document.getElementById('turnInfo').textContent = msg;
+  document.getElementById('shootBtn').disabled = shooting;
+}
+
+// ---- POWER SLIDER ----
+document.getElementById('powerSlider').addEventListener('input', function() {
+  power = parseInt(this.value);
+  document.getElementById('powerVal').textContent = power;
+});
+
+// ---- INPUT (mouse & touch) ----
+canvas.addEventListener('mousedown', onPointerDown);
+canvas.addEventListener('mousemove', onPointerMove);
+canvas.addEventListener('mouseup', onPointerUp);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); onPointerDown(e.touches[0]); }, { passive: false });
+canvas.addEventListener('touchmove', e => { e.preventDefault(); onPointerMove(e.touches[0]); }, { passive: false });
+canvas.addEventListener('touchend', e => { e.preventDefault(); onPointerUp(e.changedTouches[0]); }, { passive: false });
+
+function canvasPoint(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) / scale,
+    y: (e.clientY - rect.top) / scale,
+  };
+}
+
+function onPointerDown(e) {
+  if (shooting) return;
+  const pt = canvasPoint(e);
+  const dx = pt.x - striker.x, dy = pt.y - striker.y;
+  if (Math.sqrt(dx*dx+dy*dy) < STRIKER_R * 2) {
+    draggingStriker = true;
+  } else {
+    aimAngle = Math.atan2(pt.y - striker.y, pt.x - striker.x);
+  }
+}
+
+function onPointerMove(e) {
+  if (shooting) return;
+  const pt = canvasPoint(e);
+  if (draggingStriker) {
+    const bl = getStrikerBaseline();
+    if (bl.axis === 'x') {
+      strikerX = Math.max(bl.min, Math.min(bl.max, pt.x));
+    } else {
+      strikerX = Math.max(bl.min, Math.min(bl.max, pt.y));
+    }
+    const nbl = getStrikerBaseline();
+    striker.x = nbl.x; striker.y = nbl.y;
+  } else {
+    aimAngle = Math.atan2(pt.y - striker.y, pt.x - striker.x);
+  }
+}
+
+function onPointerUp(e) {
+  draggingStriker = false;
+}
+
+function shoot() {
+  if (shooting) return;
+  const speed = (power / 100) * 22;
+  striker.vx = Math.cos(aimAngle) * speed;
+  striker.vy = Math.sin(aimAngle) * speed;
+  shooting = true;
+  pocketedThisTurn = [];
+  document.getElementById('shootBtn').disabled = true;
+}
+
+// ---- PHYSICS LOOP ----
+function loop() {
+  update();
+  draw();
+  animFrame = requestAnimationFrame(loop);
+}
+
+function update() {
+  if (!shooting) return;
+
+  // Move striker
+  moveDisc(striker);
+  wallBounce(striker);
+
+  // Move pieces
+  pieces.forEach(p => {
+    if (!p.active) return;
+    moveDisc(p);
+    wallBounce(p);
+  });
+
+  // Collisions
+  // striker vs pieces
+  pieces.forEach(p => {
+    if (!p.active) return;
+    resolveCollision(striker, p);
+  });
+  // piece vs piece
+  for (let i = 0; i < pieces.length; i++) {
+    if (!pieces[i].active) continue;
+    for (let j = i+1; j < pieces.length; j++) {
+      if (!pieces[j].active) continue;
+      resolveCollision(pieces[i], pieces[j]);
+    }
+  }
+
+  // Pocket check
+  checkPockets();
+
+  // All stopped?
+  const allStopped = allDiscsStop();
+  if (allStopped) {
+    shooting = false;
+    processTurnEnd();
+  }
+}
+
+function moveDisc(d) {
+  d.x += d.vx; d.y += d.vy;
+  d.vx *= FRICTION; d.vy *= FRICTION;
+  if (Math.abs(d.vx) < MIN_SPEED) d.vx = 0;
+  if (Math.abs(d.vy) < MIN_SPEED) d.vy = 0;
+}
+
+function wallBounce(d) {
+  const minX = BORDER + d.r, maxX = BS - BORDER - d.r;
+  const minY = BORDER + d.r, maxY = BS - BORDER - d.r;
+  if (d.x < minX) { d.x = minX; d.vx = Math.abs(d.vx) * RESTITUTION; }
+  if (d.x > maxX) { d.x = maxX; d.vx = -Math.abs(d.vx) * RESTITUTION; }
+  if (d.y < minY) { d.y = minY; d.vy = Math.abs(d.vy) * RESTITUTION; }
+  if (d.y > maxY) { d.y = maxY; d.vy = -Math.abs(d.vy) * RESTITUTION; }
+}
+
+function resolveCollision(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const minDist = a.r + b.r;
+  if (dist < minDist && dist > 0) {
+    const nx = dx/dist, ny = dy/dist;
+    // Separate
+    const overlap = (minDist - dist) / 2;
+    a.x -= nx * overlap; a.y -= ny * overlap;
+    b.x += nx * overlap; b.y += ny * overlap;
+    // Velocity exchange
+    const dvx = a.vx - b.vx, dvy = a.vy - b.vy;
+    const dot = dvx*nx + dvy*ny;
+    if (dot > 0) {
+      const impulse = dot * RESTITUTION;
+      a.vx -= impulse * nx; a.vy -= impulse * ny;
+      b.vx += impulse * nx; b.vy += impulse * ny;
+    }
+  }
+}
+
+const POCKETS = [
+  { x: BORDER, y: BORDER },
+  { x: BS - BORDER, y: BORDER },
+  { x: BORDER, y: BS - BORDER },
+  { x: BS - BORDER, y: BS - BORDER },
+];
+
+function checkPockets() {
+  // Striker pocket
+  for (const pk of POCKETS) {
+    const dx = striker.x - pk.x, dy = striker.y - pk.y;
+    if (Math.sqrt(dx*dx+dy*dy) < POCKET_R + STRIKER_R * 0.6) {
+      striker.active = false;
+      striker.vx = 0; striker.vy = 0;
+      pocketedThisTurn.push({ type: 'striker' });
+    }
+  }
+
+  // Pieces
+  pieces.forEach(p => {
+    if (!p.active) return;
+    for (const pk of POCKETS) {
+      const dx = p.x - pk.x, dy = p.y - pk.y;
+      if (Math.sqrt(dx*dx+dy*dy) < POCKET_R + PIECE_R * 0.6) {
+        p.active = false;
+        p.vx = 0; p.vy = 0;
+        pocketedThisTurn.push({ type: p.color, piece: p });
+      }
+    }
+  });
+}
+
+function allDiscsStop() {
+  if (striker.active && (Math.abs(striker.vx) > MIN_SPEED || Math.abs(striker.vy) > MIN_SPEED)) return false;
+  for (const p of pieces) {
+    if (!p.active) continue;
+    if (Math.abs(p.vx) > MIN_SPEED || Math.abs(p.vy) > MIN_SPEED) return false;
+  }
+  return true;
+}
+
+function processTurnEnd() {
+  let strikerFouled = pocketedThisTurn.some(p => p.type === 'striker');
+  let queenThis = pocketedThisTurn.some(p => p.type === 'queen');
+  let myColor = getPlayerPieceColor(currentPlayer);
+  let mineIn = pocketedThisTurn.filter(p => p.type === myColor).length;
+  let oppIn = pocketedThisTurn.filter(p => p.type !== myColor && p.type !== 'queen' && p.type !== 'striker').length;
+  let scoredQueen = false;
+
+  if (queenThis) {
+    queenPocketed = true;
+    queenCovered = false;
+  }
+
+  if (queenPocketed && !queenCovered) {
+    if (mineIn > 0) {
+      queenCovered = true;
+      players[currentPlayer].score += 3; // queen bonus
+      scoredQueen = true;
+    } else {
+      // Return queen to center
+      returnQueenToCenter();
+      queenPocketed = false;
+    }
+  }
+
+  // Score my pieces
+  players[currentPlayer].score += mineIn;
+
+  // Opponent coins scored go back
+  if (oppIn > 0) {
+    returnPieces(pocketedThisTurn.filter(p => p.type !== myColor && p.type !== 'queen' && p.type !== 'striker'));
+  }
+
+  // Striker foul: lose a point, return a piece
+  if (strikerFouled) {
+    players[currentPlayer].score = Math.max(0, players[currentPlayer].score - 1);
+    returnOnePiece(myColor);
+  }
+
+  // Check win
+  const myPiecesLeft = pieces.filter(p => p.active && p.color === myColor).length;
+  const allMyPocketed = !pieces.some(p => p.color === myColor && p.active);
+
+  if (allMyPocketed && queenCovered) {
+    showWin(currentPlayer);
+    return;
+  }
+
+  // Next turn
+  let again = mineIn > 0 && !strikerFouled;
+  if (!again || strikerFouled) {
+    nextPlayer();
+  }
+
+  resetStriker();
+  updateHUD();
+  document.getElementById('shootBtn').disabled = false;
+}
+
+function getPlayerPieceColor(idx) {
+  if (gameMode === '2p-vs') return idx === 0 ? 'black' : 'white';
+  if (gameMode === '2p-coop') return 'black'; // both share
+  if (gameMode === '4p') return idx < 2 ? 'black' : 'white'; // teams
+  return idx % 2 === 0 ? 'black' : 'white'; // FFA alternates
+}
+
+function returnQueenToCenter() {
+  const q = pieces.find(p => p.color === 'queen');
+  if (q) { q.active = true; q.x = BS/2; q.y = BS/2; q.vx = 0; q.vy = 0; }
+}
+
+function returnPieces(arr) {
+  arr.forEach(item => {
+    if (item.piece) {
+      item.piece.active = true;
+      item.piece.x = BS/2 + (Math.random()-0.5)*60;
+      item.piece.y = BS/2 + (Math.random()-0.5)*60;
+      item.piece.vx = 0; item.piece.vy = 0;
+    }
+  });
+}
+
+function returnOnePiece(color) {
+  const p = pieces.find(p => !p.active && p.color === color);
+  if (p) {
+    p.active = true;
+    p.x = BS/2 + (Math.random()-0.5)*50;
+    p.y = BS/2 + (Math.random()-0.5)*50;
+    p.vx = 0; p.vy = 0;
+  }
+}
+
+function nextPlayer() {
+  currentPlayer = (currentPlayer + 1) % numPlayers;
+}
+
+function showWin(idx) {
+  document.getElementById('overlayTitle').textContent = '🏆 Winner!';
+  document.getElementById('overlayMsg').textContent = players[idx].name + ' wins with ' + players[idx].score + ' points!';
+  document.getElementById('overlay').classList.add('show');
+}
+
+// ---- DRAW ----
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.scale(scale, scale);
+
+  drawBoard();
+  if (!shooting) drawAimLine();
+  drawPieces();
+  if (striker.active) drawStriker();
+
+  ctx.restore();
+}
+
+function drawBoard() {
+  // Outer wood border
+  const grad = ctx.createLinearGradient(0, 0, BS, BS);
+  grad.addColorStop(0, '#8B5E2A');
+  grad.addColorStop(0.5, '#A0722A');
+  grad.addColorStop(1, '#6B4A1E');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, BS, BS);
+
+  // Wood grain lines
+  ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < BS; i += 18) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 30, BS); ctx.stroke();
+  }
+
+  // Corner pockets
+  POCKETS.forEach(pk => {
+    ctx.beginPath();
+    ctx.arc(pk.x, pk.y, POCKET_R + 4, 0, Math.PI*2);
+    ctx.fillStyle = '#2A1608'; ctx.fill();
+    ctx.beginPath();
+    ctx.arc(pk.x, pk.y, POCKET_R, 0, Math.PI*2);
+    ctx.fillStyle = '#0A0503'; ctx.fill();
+    // Net
+    ctx.strokeStyle = 'rgba(150,100,50,0.3)'; ctx.lineWidth = 1;
+    for (let i = -POCKET_R; i <= POCKET_R; i += 5) {
+      ctx.beginPath(); ctx.moveTo(pk.x + i, pk.y - POCKET_R); ctx.lineTo(pk.x + i, pk.y + POCKET_R); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pk.x - POCKET_R, pk.y + i); ctx.lineTo(pk.x + POCKET_R, pk.y + i); ctx.stroke();
+    }
+  });
+
+  // Playing surface
+  const playGrad = ctx.createRadialGradient(BS/2, BS/2, 0, BS/2, BS/2, PLAY/2);
+  playGrad.addColorStop(0, '#D4A855');
+  playGrad.addColorStop(1, '#B88C30');
+  ctx.fillStyle = playGrad;
+  ctx.fillRect(BORDER, BORDER, PLAY, PLAY);
+
+  // Diagonal corner decorations
+  POCKETS.forEach((pk, i) => {
+    const cx = BORDER + (i % 2 === 0 ? 0 : PLAY);
+    const cy = BORDER + (i < 2 ? 0 : PLAY);
+    ctx.strokeStyle = '#8B6914'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 36, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 46, 0, Math.PI*2); ctx.stroke();
+  });
+
+  // Outer border lines
+  ctx.strokeStyle = '#5C3A1E'; ctx.lineWidth = 3;
+  ctx.strokeRect(BORDER - 3, BORDER - 3, PLAY + 6, PLAY + 6);
+  ctx.strokeStyle = '#7B4F2E'; ctx.lineWidth = 1;
+  ctx.strokeRect(BORDER + 3, BORDER + 3, PLAY - 6, PLAY - 6);
+
+  // Center circle
+  ctx.strokeStyle = '#8B6914'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(BS/2, BS/2, 42, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(BS/2, BS/2, 18, 0, Math.PI*2); ctx.stroke();
+
+  // Center cross
+  ctx.strokeStyle = 'rgba(139,105,20,0.5)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(BS/2-42, BS/2); ctx.lineTo(BS/2+42, BS/2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(BS/2, BS/2-42); ctx.lineTo(BS/2, BS/2+42); ctx.stroke();
+
+  // Baseline markers for each player direction
+  players.forEach((p, i) => {
+    const dir = p.dir;
+    const cx = BS/2, cy = BS/2;
+    const halfLine = 80;
+    const dist = BORDER + 58;
+    ctx.strokeStyle = p.hud; ctx.lineWidth = 2.5;
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    if (dir === 'south') { ctx.moveTo(cx - halfLine, BS - dist); ctx.lineTo(cx + halfLine, BS - dist); }
+    else if (dir === 'north') { ctx.moveTo(cx - halfLine, dist); ctx.lineTo(cx + halfLine, dist); }
+    else if (dir === 'west') { ctx.moveTo(dist, cy - halfLine); ctx.lineTo(dist, cy + halfLine); }
+    else if (dir === 'east') { ctx.moveTo(BS - dist, cy - halfLine); ctx.lineTo(BS - dist, cy + halfLine); }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  });
+
+  // Player side labels
+  players.forEach((p, i) => {
+    const dir = p.dir;
+    ctx.font = 'bold 10px Crimson Pro, serif';
+    ctx.fillStyle = p.hud; ctx.globalAlpha = 0.8;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const offset = BORDER / 2;
+    let tx, ty;
+    if (dir === 'south') { tx = BS/2; ty = BS - offset; }
+    else if (dir === 'north') { tx = BS/2; ty = offset; }
+    else if (dir === 'west') { tx = offset; ty = BS/2; ctx.save(); ctx.translate(tx, ty); ctx.rotate(-Math.PI/2); tx = 0; ty = 0; }
+    else { tx = BS - offset; ty = BS/2; ctx.save(); ctx.translate(tx, ty); ctx.rotate(Math.PI/2); tx = 0; ty = 0; }
+    ctx.fillText(p.name.toUpperCase(), tx, ty);
+    if (dir === 'west' || dir === 'east') ctx.restore();
+    ctx.globalAlpha = 1;
+  });
+}
+
+function drawAimLine() {
+  if (!striker.active) return;
+  const len = 100;
+  const ex = striker.x + Math.cos(aimAngle) * len;
+  const ey = striker.y + Math.sin(aimAngle) * len;
+
+  // Dashed aim line
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,220,100,0.7)';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  ctx.moveTo(striker.x, striker.y);
+  ctx.lineTo(ex, ey);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Arrow tip
+  const tipSize = 8;
+  ctx.fillStyle = 'rgba(255,220,100,0.8)';
+  ctx.beginPath();
+  ctx.translate(ex, ey);
+  ctx.rotate(aimAngle);
+  ctx.moveTo(tipSize, 0);
+  ctx.lineTo(-tipSize, -tipSize * 0.5);
+  ctx.lineTo(-tipSize, tipSize * 0.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPieces() {
+  pieces.forEach(p => {
+    if (!p.active) return;
+    drawDisc(p.x, p.y, p.r, p.color);
+  });
+}
+
+function drawStriker() {
+  drawDisc(striker.x, striker.y, striker.r, 'striker');
+  // Striker ring detail
+  ctx.beginPath();
+  ctx.arc(striker.x, striker.y, striker.r - 4, 0, Math.PI*2);
+  ctx.strokeStyle = 'rgba(139,105,20,0.7)'; ctx.lineWidth = 2;
+  ctx.stroke();
+  // Center dot
+  ctx.beginPath();
+  ctx.arc(striker.x, striker.y, 3, 0, Math.PI*2);
+  ctx.fillStyle = '#5C3A1E'; ctx.fill();
+}
+
+function drawDisc(x, y, r, type) {
+  // Shadow
+  ctx.beginPath();
+  ctx.arc(x + 2, y + 3, r, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+
+  // Base
+  let baseColor, rimColor, shineColor;
+  if (type === 'black') {
+    baseColor = '#1E1E1E'; rimColor = '#000'; shineColor = 'rgba(255,255,255,0.15)';
+  } else if (type === 'white') {
+    baseColor = '#F0EBE0'; rimColor = '#C8BEA8'; shineColor = 'rgba(255,255,255,0.5)';
+  } else if (type === 'queen') {
+    baseColor = '#C0392B'; rimColor = '#8B1A0E'; shineColor = 'rgba(255,180,150,0.4)';
+  } else { // striker
+    baseColor = '#E8D5A3'; rimColor = '#B8A060'; shineColor = 'rgba(255,255,255,0.5)';
+  }
+
+  const g = ctx.createRadialGradient(x - r*0.3, y - r*0.3, r*0.1, x, y, r);
+  g.addColorStop(0, shineColor === 'rgba(255,255,255,0.5)' ? '#FFFFFF' : (type==='black'?'#444':'#FF6B5B'));
+  g.addColorStop(0.4, baseColor);
+  g.addColorStop(1, rimColor);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = rimColor; ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Shine
+  ctx.beginPath();
+  ctx.arc(x - r*0.25, y - r*0.25, r*0.3, 0, Math.PI*2);
+  ctx.fillStyle = shineColor; ctx.fill();
+
+  // Queen crown symbol
+  if (type === 'queen') {
+    ctx.font = `bold ${r * 0.9}px serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,220,100,0.9)';
+    ctx.fillText('Q', x, y + 1);
+  }
+}
+
+// ---- INIT ----
+resizeCanvas();
+</script>
+</body>
+</html>
